@@ -1,0 +1,93 @@
+# Clear Trace: Build Plan
+
+Clear Trace copies Qustodio's browser-monitoring feature (which websites were visited and for how long) and improves on it with:
+1. **A tamper-evident log:** each entry is linked to the previous one by a SHA-256 hash, so any edit can be detected.
+2. **An AI summary:** a plain-language summary of the browsing data.
+
+**Users:** computer owners (a parent or a small business owner) who want to see how other people use a shared browser.
+
+**Deadline:** about 2 days. Keep the scope small; every core feature must work without the extension.
+
+## Decisions (from Q&A)
+- **One log per owner:** a single hash chain per owner, with no per-person or per-device profiles.
+- **Tamper demo:** a clearly labeled, demo-only "Simulate tampering" button, plus "Repair demo".
+- **Accounts:** GitHub is ready. Supabase, Vercel and the Anthropic API key still need to be set up.
+- **AI fallback:** a rule-based summary, labeled "AI unavailable – basic summary", when the API can't be used.
+- **Test access:** a seeded demo account (credentials in the README) **plus** open sign-up.
+
+## Stack
+- Next.js (App Router, TypeScript) + Tailwind CSS
+- Supabase: Postgres + Auth (email and password, email confirmation **off**), via `@supabase/ssr`
+- Anthropic SDK, model `claude-haiku-5-5`, called only from the server
+- GitHub (public repo) → Vercel hosting
+- Every page has a footer that says **"Made for MIS325"**
+
+## Key design decisions
+- **Hash chain (one per owner):** each visit has `seq` (1, 2, 3, …), `prev_hash` and `hash`.
+  `hash = SHA-256(prev_hash | seq | url | domain | title | started_at | duration_s)`; entry 1 uses `prev_hash = "GENESIS"`.
+  It is computed on the server in one shared module, `lib/chain.ts`, which every write path uses (manual append, simulate, seed, extension ingest).
+  A unique `(owner_id, seq)` constraint stops concurrent appends from forking the chain; the server retries on conflict.
+- **Append-only:** RLS lets owners insert and select visits only; there are no update or delete policies. Only the demo tamper route changes a row, on the server with the service key.
+- **Verify:** walks the chain in order, recomputing each hash and checking each link. It returns "Log intact (N entries)" or the first broken `seq` with the reason (data changed or link broken).
+- **Flags never touch the log:** `flags` references a visit and has its own `reviewed` field; no hashed column ever changes.
+- **Secrets stay on the server:** the Anthropic key and the Supabase service key are used only in route handlers and server actions.
+
+## Database tables
+- `visits`: id, owner_id, seq, url, domain, title, started_at, duration_s, prev_hash, hash, created_at
+- `flag_rules`: id, owner_id, type (`domain` | `keyword`), value, created_at
+- `flags`: id, owner_id, visit_id, rule_id, reviewed (bool), reviewed_at
+- `pairing_codes` / `devices` (extension only): code, owner_id, expires_at, device token
+
+## Tasks
+
+### Day 1: foundation and core log
+
+**Phase 0: Setup**
+- [ ] 1. Create the Next.js app with Tailwind; `git init`; push to a new **public** GitHub repo.
+- [ ] 2. (You) Create a Supabase project; turn **off** "Confirm email" (Auth → Providers → Email); copy the URL, anon key and service key into `.env.local`.
+- [ ] 3. Add `.env.example`; make sure `.gitignore` excludes `.env*.local`.
+- [ ] 4. Import the repo into Vercel, add the environment variables, confirm the empty app deploys.
+
+**Phase 1: Login and dashboard shell**
+- [ ] 5. SQL migration: tables, indexes, unique `(owner_id, seq)`, RLS policies.
+- [ ] 6. Sign-up and log-in pages (email and password) and log-out; middleware protects `/dashboard`.
+- [ ] 7. Root layout: mobile-friendly header and a **"Made for MIS325"** footer on every page.
+- [ ] 8. Dashboard: summary cards (visit count, total time, unreviewed flags) and a section for each feature.
+
+**Phase 2: Visit log and hash chain**
+- [ ] 9. `lib/chain.ts` (canonical string, SHA-256, append with retry) and `lib/verify.ts`.
+- [ ] 10. Quick check script: append 5 visits → verify intact; change one row in memory → verify reports the right broken entry.
+- [ ] 11. Visit table: url, domain, title, start time, duration, short hash; paginated, newest first; stacks into cards on mobile.
+- [ ] 12. Show the latest hash; **Verify log** button → "Log intact" or the first broken entry.
+
+**Phase 3: Simulate browsing**
+- [ ] 13. "Simulate browsing" server action: add 10–20 realistic visits (school, news, video, shopping, social; realistic durations and gaps) through `lib/chain.ts`.
+- [ ] 14. "Simulate tampering" (demo only, clearly labeled): change one stored row so Verify fails; "Repair demo" restores the original values.
+
+### Day 2: features, demo data and submission
+
+**Phase 4: Flag rules**
+- [ ] 15. Flag rules UI: add or delete a domain or keyword rule.
+- [ ] 16. Matching on every append; a new rule also scans existing visits; matches go into `flags`.
+- [ ] 17. Flags list with "Mark reviewed" (unreviewed/all filter). Confirm Verify still says intact after reviewing.
+
+**Phase 5: AI summary**
+- [ ] 18. `POST /api/summary`: send the last 7 days of visits (condensed: domains, times, flags) to Claude with a short prompt for a plain-language, non-judgmental summary.
+- [ ] 19. Fallback: with no key, or on an error or timeout → rule-based summary (top domains, total time, flag count), labeled "AI unavailable – basic summary".
+- [ ] 20. (You) Create an Anthropic API key; add it to Vercel.
+
+**Phase 6: CSV export**
+- [ ] 21. `GET /api/export`: CSV of the full log including seq, prev_hash and hash, with proper escaping.
+
+**Phase 7: Demo account and submission**
+- [ ] 22. `scripts/seed.ts`: create or reset the demo account with about 2 weeks of visits, 3–4 flag rules and a mix of reviewed and unreviewed flags.
+- [ ] 23. README: what the app is, the live URL, the demo login, how the hash chain works, how to try the tamper demo, how to run it locally.
+- [ ] 24. Final run-through on the live Vercel site (desktop and phone): sign up, log in, simulate, verify, tamper and repair, flags, summary, CSV, footer on every page.
+
+**Phase 8 (only if time allows): Chrome extension (Manifest V3)**
+- [ ] 25. Dashboard: "Pair a browser" creates a 6-digit code that expires in 10 minutes.
+- [ ] 26. Extension: enter the code → receive a device token; track the active tab and idle time (`chrome.idle`); send finished visits to `POST /api/ingest`, which uses the same chain code.
+- [ ] 27. A visible "This browser is monitored by Clear Trace" notice in the popup and on the badge, plus a notification when pairing succeeds.
+
+## Definition of done
+Core features 1–6 work on the live Vercel URL without the extension. The demo account has data. The repo is public. Every page shows "Made for MIS325". The layout works on a phone.
