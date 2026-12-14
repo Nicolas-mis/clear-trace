@@ -27,16 +27,18 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
   `hash = SHA-256(prev_hash | seq | url | domain | title | started_at | duration_s)`; entry 1 uses `prev_hash = "GENESIS"`.
   It is computed on the server in one shared module, `lib/chain.ts`, which every write path uses (manual append, simulate, seed, extension ingest).
   A unique `(owner_id, seq)` constraint stops concurrent appends from forking the chain; the server retries on conflict.
-- **Append-only:** RLS lets owners insert and select visits only; there are no update or delete policies. Only the demo tamper route changes a row, on the server with the service key.
+- **Append-only:** logged-in users are granted only SELECT and INSERT on `visits` (no UPDATE or DELETE privilege, no update/delete policies). Only the demo tamper route changes a row, on the server with the Supabase secret key.
 - **Verify:** walks the chain in order, recomputing each hash and checking each link. It returns "Log intact (N entries)" or the first broken `seq` with the reason (data changed or link broken).
 - **Flags never touch the log:** `flags` references a visit and has its own `reviewed` field; no hashed column ever changes.
-- **Secrets stay on the server:** the Anthropic key and the Supabase service key are used only in route handlers and server actions.
+- **Secrets stay on the server:** the Anthropic key and the Supabase secret key (`SUPABASE_SECRET_KEY`) are used only in route handlers and server actions.
 
 ## Database tables
 - `visits`: id, owner_id, seq, url, domain, title, started_at, duration_s, prev_hash, hash, created_at
 - `flag_rules`: id, owner_id, type (`domain` | `keyword`), value, created_at
 - `flags`: id, owner_id, visit_id, rule_id, reviewed (bool), reviewed_at
-- `pairing_codes` / `devices` (extension only): code, owner_id, expires_at, device token
+- `pairing_codes` / `devices` (extension only): code, owner_id, expires_at; device token stored as a hash
+- `demo_tamper_backups`: original values saved by "Simulate tampering" so "Repair demo" can restore them (server only)
+- Full SQL, with RLS on every table and minimal Data API grants: `supabase/schema.sql`
 
 ## Tasks
 
@@ -44,12 +46,12 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 
 **Phase 0: Setup**
 - [x] 1. Create the Next.js app with Tailwind; `git init`; push to a new **public** GitHub repo.
-- [ ] 2. (You) Create a Supabase project; turn **off** "Confirm email" (Auth → Providers → Email); copy the URL, anon key and service key into `.env.local`.
+- [ ] 2. (You) Create a Supabase project; turn **off** "Confirm email" (Auth → Providers → Email); copy the Project URL, publishable key and secret key into `.env.local`. *(Project created and email confirmation off; `.env.local` placeholders created, keys still to paste.)*
 - [x] 3. Add `.env.example`; make sure `.gitignore` excludes `.env*.local`.
 - [ ] 4. Import the repo into Vercel, add the environment variables, confirm the empty app deploys.
 
 **Phase 1: Login and dashboard shell**
-- [ ] 5. SQL migration: tables, indexes, unique `(owner_id, seq)`, RLS policies.
+- [ ] 5. SQL migration: tables, indexes, unique `(owner_id, seq)`, RLS policies. *(Written as `supabase/schema.sql` and tested locally; still to run in the Supabase SQL Editor.)*
 - [ ] 6. Sign-up and log-in pages (email and password) and log-out; middleware protects `/dashboard`.
 - [ ] 7. Root layout: mobile-friendly header and a **"Made for MIS325"** footer on every page.
 - [ ] 8. Dashboard: summary cards (visit count, total time, unreviewed flags) and a section for each feature.
