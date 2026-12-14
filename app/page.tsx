@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-6 py-16">
@@ -21,9 +23,20 @@ export default function Home() {
           domains or keywords you care about.
         </li>
       </ul>
-      <p className="mt-10 text-sm text-zinc-500">
-        Login and dashboard coming soon.
-      </p>
+      <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+        <Link
+          href="/signup"
+          className="rounded-lg bg-zinc-900 px-5 py-2.5 text-center font-medium text-white hover:bg-zinc-700"
+        >
+          Create an account
+        </Link>
+        <Link
+          href="/login"
+          className="rounded-lg border border-zinc-300 bg-white px-5 py-2.5 text-center font-medium hover:bg-zinc-100"
+        >
+          Log in
+        </Link>
+      </div>
     </main>
   );
 }

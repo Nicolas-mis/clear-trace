@@ -46,13 +46,13 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 
 **Phase 0: Setup**
 - [x] 1. Create the Next.js app with Tailwind; `git init`; push to a new **public** GitHub repo.
-- [ ] 2. (You) Create a Supabase project; turn **off** "Confirm email" (Auth → Providers → Email); copy the Project URL, publishable key and secret key into `.env.local`. *(Project created and email confirmation off; `.env.local` placeholders created, keys still to paste.)*
+- [x] 2. (You) Create a Supabase project; turn **off** "Confirm email" (Auth → Providers → Email); copy the Project URL, publishable key and secret key into `.env.local`.
 - [x] 3. Add `.env.example`; make sure `.gitignore` excludes `.env*.local`.
 - [ ] 4. Import the repo into Vercel, add the environment variables, confirm the empty app deploys.
 
 **Phase 1: Login and dashboard shell**
-- [ ] 5. SQL migration: tables, indexes, unique `(owner_id, seq)`, RLS policies. *(Written as `supabase/schema.sql` and tested locally; still to run in the Supabase SQL Editor.)*
-- [ ] 6. Sign-up and log-in pages (email and password) and log-out; middleware protects `/dashboard`.
+- [x] 5. SQL migration: tables, indexes, unique `(owner_id, seq)`, RLS policies. *(`supabase/schema.sql`, run in the Supabase SQL Editor.)*
+- [x] 6. Sign-up and log-in pages (email and password) and log-out; middleware protects `/dashboard`. *(Next.js 16 calls middleware `proxy.ts`. Dashboard is a placeholder until task 8. Sign-up, log-in and the /dashboard redirect are tested. Auth checks call `await io()` before Supabase's `getClaims()`, as Next.js 16 requires.)*
 - [ ] 7. Root layout: mobile-friendly header and a **"Made for MIS325"** footer on every page.
 - [ ] 8. Dashboard: summary cards (visit count, total time, unreviewed flags) and a section for each feature.
 
