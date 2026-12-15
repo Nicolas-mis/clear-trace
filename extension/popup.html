@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Clear Trace</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div id="notice" class="notice" hidden>
+      <strong>This browser is monitored by Clear Trace.</strong>
+      The websites visited here, and how long each one is open, are sent to the owner's dashboard.
+    </div>
+    <div id="not-monitored" class="muted-box" hidden>
+      Not paired yet: this browser is <strong>not</strong> being monitored.
+    </div>
+
+    <main>
+      <h1>Clear Trace</h1>
+
+      <!-- Shown when paired -->
+      <section id="paired" hidden>
+        <dl>
+          <dt>Dashboard</dt>
+          <dd id="paired-app"></dd>
+          <dt>Now tracking</dt>
+          <dd id="tracking"></dd>
+          <dt>Waiting to send</dt>
+          <dd id="queued"></dd>
+          <dt>Last sync</dt>
+          <dd id="sync"></dd>
+        </dl>
+        <div class="row">
+          <button id="sync-now" type="button">Sync now</button>
+          <button id="unpair" type="button" class="secondary">Unpair</button>
+        </div>
+      </section>
+
+      <!-- Shown when not paired -->
+      <form id="pair-form" hidden>
+        <label>
+          App address
+          <input id="app-url" type="url" placeholder="https://your-app.vercel.app" required />
+        </label>
+        <p class="hint">Your live Vercel URL, or http://localhost:3000 for testing.</p>
+
+        <label>
+          Pairing code
+          <input
+            id="code"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="7"
+            placeholder="123 456"
+            required
+          />
+        </label>
+        <p class="hint">On the dashboard, click <em>Pair a browser</em> to get a code.</p>
+
+        <button id="pair" type="submit">Pair this browser</button>
+      </form>
+
+      <p id="message" role="status"></p>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

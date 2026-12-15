@@ -5,6 +5,7 @@ import { getDashboardData } from "@/lib/dashboard-data";
 import { formatDuration } from "@/lib/format";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import AppHeader from "./components/AppHeader";
+import DevicesPanel from "./components/DevicesPanel";
 import FlagRulesPanel from "./components/FlagRulesPanel";
 import FlagsPanel from "./components/FlagsPanel";
 import SimulateButton from "./components/SimulateButton";
@@ -55,7 +56,12 @@ async function DashboardContent({
         </div>
 
         {isEmpty ? (
-          <EmptyState />
+          <>
+            <EmptyState />
+            <div className="mx-auto mt-6 max-w-md">
+              <DevicesPanel devices={data.devices} />
+            </div>
+          </>
         ) : (
           <>
             {/* Stats row */}
@@ -110,6 +116,8 @@ async function DashboardContent({
                 </section>
 
                 <FlagRulesPanel rules={data.rules} />
+
+                <DevicesPanel devices={data.devices} />
 
                 <section className="rounded-xl border border-zinc-200 bg-white p-5">
                   <h2 className="text-sm font-semibold">Top sites by time</h2>
@@ -183,7 +191,8 @@ function EmptyState() {
           the one before it by a SHA-256 hash, so any later edit can be detected.
         </p>
         <p className="mt-2 text-zinc-600">
-          To try it without installing anything, add a week of realistic demo browsing.
+          To try it without installing anything, add a week of realistic demo browsing. Or pair
+          a browser with the Clear Trace Chrome extension below.
         </p>
         <div className="mt-8 flex justify-center">
           <SimulateButton size="lg" />

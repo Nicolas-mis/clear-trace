@@ -4,6 +4,7 @@
 -- How to run: Supabase dashboard -> SQL Editor -> New query -> paste this
 -- whole file -> Run. It is safe to run again: it only creates what is
 -- missing and re-applies the grants and policies.
+-- After this file, also run 002_pairing_rate_limit.sql (Chrome extension).
 --
 -- Security model
 --   * Row Level Security (RLS) is enabled on EVERY table.

@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Clear Trace
 
-## Getting Started
+A browser-activity monitor for a shared computer: which websites were visited, and for how long, in a
+**tamper-evident log** (each entry stores a SHA-256 hash of the previous entry plus its own data).
+Made for MIS325. Built with Next.js, Supabase and Vercel.
 
-First, run the development server:
+> The full README (live URL, demo login, how the hash chain works) is PLAN.md task 23.
+
+## Run it locally
+
+1. Copy `.env.example` to `.env.local` and fill in your Supabase values.
+2. In Supabase → **SQL Editor**, run `supabase/schema.sql`, then `supabase/002_pairing_rate_limit.sql`.
+3. Start the app and open http://localhost:3000:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Chrome extension (optional)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The app works fully without it: use **Simulate browsing** on the dashboard for demo data. The
+extension in [`extension/`](extension) sends real visits from a Chrome browser. That browser shows a
+green **ON** badge, and its popup says **"This browser is monitored by Clear Trace"**.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Load it unpacked**
 
-## Learn More
+1. In Chrome, go to `chrome://extensions` and turn on **Developer mode** (top right).
+2. Click **Load unpacked** and choose this repo's `extension` folder.
+3. Pin the extension: puzzle-piece icon in the toolbar → pin **Clear Trace**.
 
-To learn more about Next.js, take a look at the following resources:
+**Pair it with your account**
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. On the Clear Trace dashboard, click **Pair a browser**. A 6-digit code appears (valid 10 minutes).
+2. Click the Clear Trace extension icon. Enter the **app address** (your Vercel URL, e.g.
+   `https://your-app.vercel.app`, or `http://localhost:3000` for testing) and the code.
+3. Click **Pair this browser** and allow access to that address when Chrome asks.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**What it records:** the active tab of the focused Chrome window (URL, page title, start time,
+duration). A visit ends when you switch tabs or windows, navigate, close the tab, leave Chrome, or
+are idle for 60 seconds or lock the screen. Visits shorter than 2 seconds are ignored, and so are
+`chrome://` and other internal browser pages. Visits are sent about once a minute. The extension
+doesn't run in Incognito unless you allow it.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Unpair:** click **Remove** next to the browser on the dashboard, or **Unpair** in the extension popup.
+After editing extension files, click the reload icon on its card in `chrome://extensions`.

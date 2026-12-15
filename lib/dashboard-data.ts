@@ -32,7 +32,20 @@ export type DashboardData = {
   unreviewedCount: number;
   totalFlagCount: number;
   flaggedVisitIds: Set<string>;
+  devices: DeviceRow[];
 };
+
+export type DeviceRow = { id: string; name: string; created_at: string; last_seen_at: string | null };
+
+export async function getDevices(supabase: SupabaseClient, ownerId: string): Promise<DeviceRow[]> {
+  const { data, error } = await supabase
+    .from("devices")
+    .select("id, name, created_at, last_seen_at")
+    .eq("owner_id", ownerId)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(error.message);
+  return data as DeviceRow[];
+}
 
 export type FlagRow = {
   id: string;
@@ -106,7 +119,8 @@ export async function getDashboardData(
     .limit(FLAG_LIST_LIMIT);
   if (!showAllFlags) flagList = flagList.eq("reviewed", false);
 
-  const [rules, flagsRes, unreviewedRes, totalRes, pageFlagsRes] = await Promise.all([
+  const [devices, rules, flagsRes, unreviewedRes, totalRes, pageFlagsRes] = await Promise.all([
+    getDevices(supabase, ownerId),
     getRules(supabase, ownerId),
     flagList,
     supabase
@@ -127,6 +141,7 @@ export async function getDashboardData(
   );
 
   return {
+    devices,
     rules,
     flags,
     showAllFlags,

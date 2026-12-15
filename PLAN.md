@@ -38,6 +38,7 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 - `flag_rules`: id, owner_id, type (`domain` | `keyword`), value, created_at
 - `flags`: id, owner_id, visit_id, rule_id, reviewed (bool), reviewed_at
 - `pairing_codes` / `devices` (extension only): code, owner_id, expires_at; device token stored as a hash
+- `pairing_attempts` (extension only): failed pairing tries per IP, for rate limiting (`supabase/002_pairing_rate_limit.sql`)
 - `demo_tamper_backups`: original values saved by "Simulate tampering" so "Repair demo" can restore them (server only)
 - Full SQL, with RLS on every table and minimal Data API grants: `supabase/schema.sql`
 
@@ -87,10 +88,10 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 - [ ] 23. README: what the app is, the live URL, the demo login, how the hash chain works, how to try the tamper demo, how to run it locally.
 - [ ] 24. Final run-through on the live Vercel site (desktop and phone): sign up, log in, simulate, verify, tamper and repair, flags, summary, CSV, footer on every page.
 
-**Phase 8 (only if time allows): Chrome extension (Manifest V3)**: *skipped for now by decision.*
-- [ ] 25. Dashboard: "Pair a browser" creates a 6-digit code that expires in 10 minutes.
-- [ ] 26. Extension: enter the code → receive a device token; track the active tab and idle time (`chrome.idle`); send finished visits to `POST /api/ingest`, which uses the same chain code.
-- [ ] 27. A visible "This browser is monitored by Clear Trace" notice in the popup and on the badge, plus a notification when pairing succeeds.
+**Phase 8 (only if time allows): Chrome extension (Manifest V3)**
+- [x] 25. Dashboard: "Pair a browser" creates a 6-digit code that expires in 10 minutes. *(Dashboard "Paired browsers" panel with a live countdown; `POST /api/pair` redeems a code once and returns a device token, of which only the SHA-256 is stored; max 10 wrong codes per IP per 10 minutes via `supabase/002_pairing_rate_limit.sql`.)*
+- [x] 26. Extension: enter the code → receive a device token; track the active tab and idle time (`chrome.idle`); send finished visits to `POST /api/ingest`, which uses the same chain code. *(`extension/`: the app address is set in the popup; only http(s) pages are tracked; `/api/ingest` validates each visit and uses `appendVisits()` + flagging.)*
+- [x] 27. A visible "This browser is monitored by Clear Trace" notice in the popup and on the badge, plus a notification when pairing succeeds. *(Plus Unpair in the popup and Remove on the dashboard; a removed device gets 401 and the extension shows it's unpaired.)*
 
 ## Definition of done
 Core features 1–6 work on the live Vercel URL without the extension. The demo account has data. The repo is public. Every page shows "Made for MIS325". The layout works on a phone.
