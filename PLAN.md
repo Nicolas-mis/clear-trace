@@ -21,6 +21,7 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 - Anthropic SDK, model `claude-haiku-5-5`, called only from the server
 - GitHub (public repo) → Vercel hosting
 - Every page has a footer that says **"Made for MIS325"**
+- Designed as a desktop web app for laptop and desktop screens (decision: no mobile layout needed)
 
 ## Key design decisions
 - **Hash chain (one per owner):** each visit has `seq` (1, 2, 3, …), `prev_hash` and `hash`.
@@ -79,14 +80,14 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 - [ ] 20. (You) Create an Anthropic API key; add it to Vercel.
 
 **Phase 6: CSV export**
-- [ ] 21. `GET /api/export`: CSV of the full log including seq, prev_hash and hash, with proper escaping.
+- [x] 21. `GET /api/export`: CSV of the full log including seq, prev_hash and hash, with proper escaping. *(Export CSV button on the visit log. Checked: the chain recomputes from the CSV alone.)*
 
 **Phase 7: Demo account and submission**
-- [ ] 22. `scripts/seed.ts`: create or reset the demo account with about 2 weeks of visits, 3–4 flag rules and a mix of reviewed and unreviewed flags.
+- [ ] 22. ~~`scripts/seed.ts`: create or reset the demo account with about 2 weeks of visits, 3–4 flag rules and a mix of reviewed and unreviewed flags.~~ *(Skipped for now by decision. Instead, a new account sees an empty state with a "Simulate browsing" button that adds about a week of demo data.)*
 - [ ] 23. README: what the app is, the live URL, the demo login, how the hash chain works, how to try the tamper demo, how to run it locally.
 - [ ] 24. Final run-through on the live Vercel site (desktop and phone): sign up, log in, simulate, verify, tamper and repair, flags, summary, CSV, footer on every page.
 
-**Phase 8 (only if time allows): Chrome extension (Manifest V3)**
+**Phase 8 (only if time allows): Chrome extension (Manifest V3)**: *skipped for now by decision.*
 - [ ] 25. Dashboard: "Pair a browser" creates a 6-digit code that expires in 10 minutes.
 - [ ] 26. Extension: enter the code → receive a device token; track the active tab and idle time (`chrome.idle`); send finished visits to `POST /api/ingest`, which uses the same chain code.
 - [ ] 27. A visible "This browser is monitored by Clear Trace" notice in the popup and on the badge, plus a notification when pairing succeeds.

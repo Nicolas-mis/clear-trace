@@ -26,9 +26,19 @@ export default function VisitTable({
     <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
       <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3">
         <h2 className="font-semibold">Visit log</h2>
-        <span className="text-sm text-zinc-500">
-          {totalVisits} {totalVisits === 1 ? "entry" : "entries"} · append-only
-        </span>
+        <div className="flex items-center gap-4">
+          <span className="text-sm text-zinc-500">
+            {totalVisits} {totalVisits === 1 ? "entry" : "entries"} · append-only
+          </span>
+          {/* Plain link: a file download, not a page navigation. */}
+          <a
+            href="/api/export"
+            download
+            className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-100"
+          >
+            Export CSV
+          </a>
+        </div>
       </div>
 
       <table className="w-full table-fixed text-left text-sm">
