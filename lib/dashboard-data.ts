@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAll } from "./fetch-all";
+import { getRules, type Rule } from "./flags";
 import { PAGE_SIZE } from "./format";
 import { createAdminClient } from "./supabase/admin";
 
@@ -25,12 +26,29 @@ export type DashboardData = {
   pageCount: number;
   visits: VisitRow[];
   tampered: { seq: number; domain: string } | null;
+  rules: Rule[];
+  flags: FlagRow[];
+  showAllFlags: boolean;
+  unreviewedCount: number;
+  totalFlagCount: number;
+  flaggedVisitIds: Set<string>;
 };
+
+export type FlagRow = {
+  id: string;
+  reviewed: boolean;
+  reviewed_at: string | null;
+  rule: { type: "domain" | "keyword"; value: string } | null;
+  visit: { seq: number; domain: string; title: string; started_at: string; duration_s: number } | null;
+};
+
+const FLAG_LIST_LIMIT = 50;
 
 export async function getDashboardData(
   supabase: SupabaseClient,
   ownerId: string,
   requestedPage: number,
+  showAllFlags = false,
 ): Promise<DashboardData> {
   // Small projection of every visit for the totals and top sites.
   const all = await fetchAll<{ seq: number; domain: string; duration_s: number; hash: string }>(
@@ -75,7 +93,46 @@ export async function getDashboardData(
     visits = data as VisitRow[];
   }
 
+  // Flags (tasks 15–17)
+  const pageIds = visits.map((v) => v.id);
+  let flagList = supabase
+    .from("flags")
+    .select(
+      "id, reviewed, reviewed_at, rule:flag_rules(type, value), visit:visits(seq, domain, title, started_at, duration_s)",
+    )
+    .eq("owner_id", ownerId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .limit(FLAG_LIST_LIMIT);
+  if (!showAllFlags) flagList = flagList.eq("reviewed", false);
+
+  const [rules, flagsRes, unreviewedRes, totalRes, pageFlagsRes] = await Promise.all([
+    getRules(supabase, ownerId),
+    flagList,
+    supabase
+      .from("flags")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", ownerId)
+      .eq("reviewed", false),
+    supabase.from("flags").select("id", { count: "exact", head: true }).eq("owner_id", ownerId),
+    pageIds.length
+      ? supabase.from("flags").select("visit_id").eq("owner_id", ownerId).in("visit_id", pageIds)
+      : Promise.resolve({ data: [] as { visit_id: string }[], error: null }),
+  ]);
+  for (const r of [flagsRes, unreviewedRes, totalRes, pageFlagsRes]) {
+    if (r.error) throw new Error(r.error.message);
+  }
+  const flags = (flagsRes.data as unknown as FlagRow[]).sort(
+    (a, b) => (b.visit?.seq ?? 0) - (a.visit?.seq ?? 0),
+  );
+
   return {
+    rules,
+    flags,
+    showAllFlags,
+    unreviewedCount: unreviewedRes.count ?? 0,
+    totalFlagCount: totalRes.count ?? 0,
+    flaggedVisitIds: new Set((pageFlagsRes.data ?? []).map((f) => f.visit_id)),
     totalVisits,
     totalSeconds,
     topDomains,

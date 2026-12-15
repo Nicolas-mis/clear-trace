@@ -11,6 +11,7 @@ export default function VisitTable({
   totalVisits,
   flaggedVisitIds,
   tamperedSeq,
+  showAllFlags = false,
 }: {
   visits: VisitRow[];
   page: number;
@@ -18,7 +19,9 @@ export default function VisitTable({
   totalVisits: number;
   flaggedVisitIds: Set<string>;
   tamperedSeq: number | null;
+  showAllFlags?: boolean;
 }) {
+  const extra = showAllFlags ? "&flags=all" : "";
   return (
     <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
       <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3">
@@ -93,10 +96,10 @@ export default function VisitTable({
             Page {page} of {pageCount}
           </span>
           <div className="flex gap-2">
-            <PageLink page={page - 1} disabled={page <= 1}>
+            <PageLink page={page - 1} extra={extra} disabled={page <= 1}>
               ← Newer
             </PageLink>
-            <PageLink page={page + 1} disabled={page >= pageCount}>
+            <PageLink page={page + 1} extra={extra} disabled={page >= pageCount}>
               Older →
             </PageLink>
           </div>
@@ -108,17 +111,19 @@ export default function VisitTable({
 
 function PageLink({
   page,
+  extra,
   disabled,
   children,
 }: {
   page: number;
+  extra: string;
   disabled: boolean;
   children: React.ReactNode;
 }) {
   const cls = "rounded-lg border border-zinc-300 px-3 py-1.5 font-medium";
   if (disabled) return <span className={`${cls} cursor-not-allowed opacity-40`}>{children}</span>;
   return (
-    <Link href={`/dashboard?page=${page}`} scroll={false} className={`${cls} hover:bg-zinc-100`}>
+    <Link href={`/dashboard?page=${page}${extra}`} scroll={false} className={`${cls} hover:bg-zinc-100`}>
       {children}
     </Link>
   );

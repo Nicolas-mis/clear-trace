@@ -63,15 +63,15 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 - [x] 12. Show the latest hash; **Verify log** button → "Log intact" or the first broken entry.
 
 **Phase 3: Simulate browsing**
-- [x] 13. "Simulate browsing" server action: add 10–20 realistic visits (school, news, video, shopping, social; realistic durations and gaps) through `lib/chain.ts`. *(First run adds about a week of history; later runs add one session. New accounts see an empty state with this button.)*
+- [x] 13. "Simulate browsing" server action: add 10–20 realistic visits (school, news, video, shopping, social; realistic durations and gaps) through `lib/chain.ts`. *(First run adds about a week of history; later runs add one session. Sessions always end by the current time, so nothing is logged in the future. New accounts see an empty state with this button.)*
 - [x] 14. "Simulate tampering" (demo only, clearly labeled): change one stored row so Verify fails; "Repair demo" restores the original values. *(Shortens the longest visit to 30s using the secret key; originals kept in `demo_tamper_backups`.)*
 
 ### Day 2: features, demo data and submission
 
 **Phase 4: Flag rules**
-- [ ] 15. Flag rules UI: add or delete a domain or keyword rule.
-- [ ] 16. Matching on every append; a new rule also scans existing visits; matches go into `flags`.
-- [ ] 17. Flags list with "Mark reviewed" (unreviewed/all filter). Confirm Verify still says intact after reviewing.
+- [x] 15. Flag rules UI: add or delete a domain or keyword rule. *(Domain rules also match subdomains; pasted URLs are cleaned up to the domain; duplicates rejected.)*
+- [x] 16. Matching on every append; a new rule also scans existing visits; matches go into `flags`.
+- [x] 17. Flags list with "Mark reviewed" (unreviewed/all filter). Confirm Verify still says intact after reviewing. *(Plus "Mark all reviewed". Checked: Verify log stays intact after reviewing.)*
 
 **Phase 5: AI summary**
 - [ ] 18. `POST /api/summary`: send the last 7 days of visits (condensed: domains, times, flags) to Claude with a short prompt for a plain-language, non-judgmental summary.

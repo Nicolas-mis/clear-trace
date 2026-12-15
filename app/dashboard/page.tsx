@@ -5,6 +5,8 @@ import { getDashboardData } from "@/lib/dashboard-data";
 import { formatDuration } from "@/lib/format";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import AppHeader from "./components/AppHeader";
+import FlagRulesPanel from "./components/FlagRulesPanel";
+import FlagsPanel from "./components/FlagsPanel";
 import SimulateButton from "./components/SimulateButton";
 import TamperPanel from "./components/TamperPanel";
 import VerifyPanel from "./components/VerifyPanel";
@@ -33,9 +35,10 @@ async function DashboardContent({
 
   const params = await searchParams;
   const requestedPage = Number(typeof params.page === "string" ? params.page : 1) || 1;
+  const showAllFlags = params.flags === "all";
 
   const supabase = await createClient();
-  const data = await getDashboardData(supabase, user.id, requestedPage);
+  const data = await getDashboardData(supabase, user.id, requestedPage, showAllFlags);
   const isEmpty = data.totalVisits === 0;
 
   return (
@@ -59,7 +62,12 @@ async function DashboardContent({
             <div className="mt-6 grid grid-cols-4 gap-4">
               <StatCard label="Visits recorded" value={data.totalVisits.toLocaleString("en-US")} />
               <StatCard label="Total time" value={formatDuration(data.totalSeconds)} />
-              <StatCard label="Unreviewed flags" value="—" hint="Flag rules come next" />
+              <StatCard
+                label="Unreviewed flags"
+                value={String(data.unreviewedCount)}
+                hint={`${data.totalFlagCount} flagged in total · ${data.rules.length} ${data.rules.length === 1 ? "rule" : "rules"}`}
+                alert={data.unreviewedCount > 0}
+              />
               <div className="rounded-xl border border-zinc-200 bg-white p-5">
                 <VerifyPanel
                   key={`${data.latest?.hash}-${data.tampered?.seq ?? "clean"}`}
@@ -71,14 +79,25 @@ async function DashboardContent({
 
             {/* Main area: log table + sidebar */}
             <div className="mt-6 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6">
-              <VisitTable
-                visits={data.visits}
-                page={data.page}
-                pageCount={data.pageCount}
-                totalVisits={data.totalVisits}
-                flaggedVisitIds={new Set()}
-                tamperedSeq={data.tampered?.seq ?? null}
-              />
+              <div className="space-y-6">
+                <FlagsPanel
+                  flags={data.flags}
+                  showAll={data.showAllFlags}
+                  unreviewedCount={data.unreviewedCount}
+                  totalCount={data.totalFlagCount}
+                  hasRules={data.rules.length > 0}
+                  page={data.page}
+                />
+                <VisitTable
+                  visits={data.visits}
+                  page={data.page}
+                  pageCount={data.pageCount}
+                  totalVisits={data.totalVisits}
+                  flaggedVisitIds={data.flaggedVisitIds}
+                  tamperedSeq={data.tampered?.seq ?? null}
+                  showAllFlags={data.showAllFlags}
+                />
+              </div>
 
               <aside className="space-y-6">
                 <section className="rounded-xl border border-zinc-200 bg-white p-5">
@@ -89,6 +108,8 @@ async function DashboardContent({
                   </p>
                   <SimulateButton />
                 </section>
+
+                <FlagRulesPanel rules={data.rules} />
 
                 <section className="rounded-xl border border-zinc-200 bg-white p-5">
                   <h2 className="text-sm font-semibold">Top sites by time</h2>
@@ -128,11 +149,25 @@ async function DashboardContent({
   );
 }
 
-function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function StatCard({
+  label,
+  value,
+  hint,
+  alert = false,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  alert?: boolean;
+}) {
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-5">
       <div className="text-sm font-medium text-zinc-500">{label}</div>
-      <div className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{value}</div>
+      <div
+        className={`mt-2 text-3xl font-semibold tracking-tight tabular-nums ${alert ? "text-red-700" : ""}`}
+      >
+        {value}
+      </div>
       {hint && <div className="mt-1 text-xs text-zinc-400">{hint}</div>}
     </div>
   );

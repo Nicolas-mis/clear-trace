@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { appendVisits } from "@/lib/chain";
+import { flagNewVisits } from "@/lib/flags";
 import { formatDuration } from "@/lib/format";
 import { simulateBrowsing } from "@/lib/simulate";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -32,10 +33,17 @@ export async function simulateBrowsingAction(): Promise<ActionResult> {
     const lastEndMs = tip ? new Date(tip.started_at).getTime() + tip.duration_s * 1000 : null;
 
     const visits = simulateBrowsing({ nowMs: Date.now(), lastEndMs });
+    if (visits.length === 0) {
+      return { ok: false, message: "The log is already up to date. Wait a minute and try again." };
+    }
     const inserted = await appendVisits(supabase, user.id, visits);
+    const flagged = await flagNewVisits(supabase, user.id, inserted);
 
     refresh();
-    return { ok: true, message: `Added ${inserted.length} simulated visits to the log.` };
+    return {
+      ok: true,
+      message: `Added ${inserted.length} simulated visits to the log${flagged ? ` (${flagged} flagged)` : ""}.`,
+    };
   } catch (e) {
     return { ok: false, message: errorMessage(e) };
   }

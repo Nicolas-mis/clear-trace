@@ -108,8 +108,29 @@ export function simulateBrowsing(opts: { nowMs: number; lastEndMs: number | null
     return all;
   }
 
-  const count = 10 + Math.floor(Math.random() * 9); // 10–18 visits
-  const typicalLength = count * 8 * 60_000;
-  const start = Math.max(lastEndMs + 60_000, nowMs - typicalLength);
-  return session(start, count).visits;
+  // Later runs: one session that ENDS by "now" and starts after the last
+  // recorded visit, so log order = time order and nothing is in the future.
+  // If there isn't enough room (several clicks in a row), the visits are
+  // shortened and fewer of them are added.
+  const start = Math.max(lastEndMs + 30_000, nowMs - 2 * HOUR);
+  const room = nowMs - start;
+  if (room < 60_000) return []; // already simulated up to now
+  const count = Math.max(1, Math.min(10 + Math.floor(Math.random() * 9), Math.floor(room / 20_000)));
+  const { visits, endMs } = session(start, count);
+  const length = endMs - start;
+  if (length <= room) return visits;
+  return fitInto(visits, start, room);
+}
+
+// Squeezes a session into `room` ms starting at `start`, keeping the order.
+function fitInto(visits: VisitInput[], start: number, room: number): VisitInput[] {
+  const total = visits.reduce((s, v) => s + v.duration_s, 0) * 1000;
+  const scale = Math.max(0, room) / Math.max(total * 1.1, 1);
+  let t = start;
+  return visits.map((v) => {
+    const duration_s = Math.max(5, Math.floor(v.duration_s * scale));
+    const out = { ...v, started_at: new Date(t).toISOString(), duration_s };
+    t += duration_s * 1000 + Math.min(2_000, (room - total * scale) / visits.length);
+    return out;
+  });
 }
