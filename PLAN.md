@@ -24,7 +24,7 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 
 ## Key design decisions
 - **Hash chain (one per owner):** each visit has `seq` (1, 2, 3, …), `prev_hash` and `hash`.
-  `hash = SHA-256(prev_hash | seq | url | domain | title | started_at | duration_s)`; entry 1 uses `prev_hash = "GENESIS"`.
+  `hash = SHA-256(JSON.stringify([prev_hash, seq, url, domain, title, started_at, duration_s]))`; entry 1 uses `prev_hash = "GENESIS"`.
   It is computed on the server in one shared module, `lib/chain.ts`, which every write path uses (manual append, simulate, seed, extension ingest).
   A unique `(owner_id, seq)` constraint stops concurrent appends from forking the chain; the server retries on conflict.
 - **Append-only:** logged-in users are granted only SELECT and INSERT on `visits` (no UPDATE or DELETE privilege, no update/delete policies). Only the demo tamper route changes a row, on the server with the Supabase secret key.
@@ -53,18 +53,18 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 **Phase 1: Login and dashboard shell**
 - [x] 5. SQL migration: tables, indexes, unique `(owner_id, seq)`, RLS policies. *(`supabase/schema.sql`, run in the Supabase SQL Editor.)*
 - [x] 6. Sign-up and log-in pages (email and password) and log-out; middleware protects `/dashboard`. *(Next.js 16 calls middleware `proxy.ts`. Dashboard is a placeholder until task 8. Sign-up, log-in and the /dashboard redirect are tested. Auth checks call `await io()` before Supabase's `getClaims()`, as Next.js 16 requires.)*
-- [ ] 7. Root layout: mobile-friendly header and a **"Made for MIS325"** footer on every page.
-- [ ] 8. Dashboard: summary cards (visit count, total time, unreviewed flags) and a section for each feature.
+- [x] 7. Root layout: mobile-friendly header and a **"Made for MIS325"** footer on every page. *(Desktop layout per later instruction: header bar with email and log-out in the dashboard; footer on every page.)*
+- [x] 8. Dashboard: summary cards (visit count, total time, unreviewed flags) and a section for each feature.
 
 **Phase 2: Visit log and hash chain**
-- [ ] 9. `lib/chain.ts` (canonical string, SHA-256, append with retry) and `lib/verify.ts`.
-- [ ] 10. Quick check script: append 5 visits → verify intact; change one row in memory → verify reports the right broken entry.
-- [ ] 11. Visit table: url, domain, title, start time, duration, short hash; paginated, newest first; stacks into cards on mobile.
-- [ ] 12. Show the latest hash; **Verify log** button → "Log intact" or the first broken entry.
+- [x] 9. `lib/chain.ts` (canonical string, SHA-256, append with retry) and `lib/verify.ts`. *(Canonical form is `JSON.stringify([prev_hash, seq, url, domain, title, started_at ISO, duration_s])`, unambiguous even if a title contains `|`.)*
+- [x] 10. Quick check script: append 5 visits → verify intact; change one row in memory → verify reports the right broken entry. *(Checked end to end in the browser: verify intact → tamper → broken at the right entry → repair → intact.)*
+- [x] 11. Visit table: url, domain, title, start time, duration, short hash; paginated, newest first; stacks into cards on mobile. *(Desktop data table, 25 per page; no mobile card layout.)*
+- [x] 12. Show the latest hash; **Verify log** button → "Log intact" or the first broken entry.
 
 **Phase 3: Simulate browsing**
-- [ ] 13. "Simulate browsing" server action: add 10–20 realistic visits (school, news, video, shopping, social; realistic durations and gaps) through `lib/chain.ts`.
-- [ ] 14. "Simulate tampering" (demo only, clearly labeled): change one stored row so Verify fails; "Repair demo" restores the original values.
+- [x] 13. "Simulate browsing" server action: add 10–20 realistic visits (school, news, video, shopping, social; realistic durations and gaps) through `lib/chain.ts`. *(First run adds about a week of history; later runs add one session. New accounts see an empty state with this button.)*
+- [x] 14. "Simulate tampering" (demo only, clearly labeled): change one stored row so Verify fails; "Repair demo" restores the original values. *(Shortens the longest visit to 30s using the secret key; originals kept in `demo_tamper_backups`.)*
 
 ### Day 2: features, demo data and submission
 
