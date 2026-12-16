@@ -203,6 +203,7 @@ project.
    | `NEXT_PUBLIC_SUPABASE_URL` | Project URL, like `https://abcd1234.supabase.co` |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_…`) |
    | `SUPABASE_SECRET_KEY` | Secret key (`sb_secret_…`). **Server only**: never commit it. |
+| `CRON_SECRET` | Optional locally. Any long random string (`openssl rand -hex 32`); protects `/api/keepalive`. |
 
    `.env.local` is ignored by git.
 
@@ -215,7 +216,14 @@ project.
 Other commands: `npm run lint` checks the code, and `npm run build` makes a production build.
 
 To deploy your own copy, import the repository into [Vercel](https://vercel.com) and add the same
-three environment variables in the project's settings.
+three environment variables in the project's settings, plus `CRON_SECRET` (see below).
+
+### Keeping the database active
+
+Free Supabase projects pause after about a week without activity. [`vercel.json`](vercel.json)
+defines a **Vercel Cron job** that calls `/api/keepalive` once a day. The route reads a single row id
+and returns only `{ "ok": true }`. It only responds to Vercel's cron call, which carries the
+`CRON_SECRET` environment variable as a password; any other request gets `401 Unauthorized`.
 
 ---
 

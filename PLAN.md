@@ -30,6 +30,7 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 - **Append-only:** logged-in users are granted only SELECT and INSERT on `visits` (no UPDATE or DELETE privilege, no update/delete policies). Only the demo tamper route changes a row, on the server with the Supabase secret key.
 - **Verify:** walks the chain in order, recomputing each hash and checking each link. It returns "Log intact (N entries)" or the first broken `seq` with the reason (data changed or link broken).
 - **Flags never touch the log:** `flags` references a visit and has its own `reviewed` field; no hashed column ever changes.
+- **Keep Supabase active (added after launch):** a Vercel Cron job (`vercel.json`, daily at 15:00 UTC, allowed on the free Hobby plan) calls `GET /api/keepalive`, which reads one row id and returns only `{ ok: true }`. It requires `Authorization: Bearer <CRON_SECRET>`, which Vercel sends automatically once `CRON_SECRET` is set. Needed at least until 12/22.
 - **Secrets stay on the server:** the Supabase secret key (`SUPABASE_SECRET_KEY`) is used only in route handlers and server actions.
 
 ## Database tables
