@@ -35,7 +35,7 @@ Open https://clear-trace-two.vercel.app/ and click **Log in**:
 
 | | |
 |---|---|
-| **Email** | `naqv16@outlook.com` |
+| **Email** | `cleartrace.demo@example.com` |
 | **Password** | `12345678` |
 
 The demo account already has about a week of browsing history, a flag rule and some flagged visits.
