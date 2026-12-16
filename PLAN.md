@@ -49,7 +49,7 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 - [x] 1. Create the Next.js app with Tailwind; `git init`; push to a new **public** GitHub repo.
 - [x] 2. (You) Create a Supabase project; turn **off** "Confirm email" (Auth → Providers → Email); copy the Project URL, publishable key and secret key into `.env.local`.
 - [x] 3. Add `.env.example`; make sure `.gitignore` excludes `.env*.local`.
-- [ ] 4. Import the repo into Vercel, add the environment variables, confirm the empty app deploys.
+- [x] 4. Import the repo into Vercel, add the environment variables, confirm the empty app deploys. *(Live at https://clear-trace-two.vercel.app)*
 
 **Phase 1: Login and dashboard shell**
 - [x] 5. SQL migration: tables, indexes, unique `(owner_id, seq)`, RLS policies. *(`supabase/schema.sql`, run in the Supabase SQL Editor.)*
