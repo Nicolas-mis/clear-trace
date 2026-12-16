@@ -9,6 +9,7 @@ import DevicesPanel from "./components/DevicesPanel";
 import FlagRulesPanel from "./components/FlagRulesPanel";
 import FlagsPanel from "./components/FlagsPanel";
 import SimulateButton from "./components/SimulateButton";
+import SummaryPanel from "./components/SummaryPanel";
 import TamperPanel from "./components/TamperPanel";
 import VerifyPanel from "./components/VerifyPanel";
 import VisitTable from "./components/VisitTable";
@@ -86,6 +87,7 @@ async function DashboardContent({
             {/* Main area: log table + sidebar */}
             <div className="mt-6 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6">
               <div className="space-y-6">
+                <SummaryPanel />
                 <FlagsPanel
                   flags={data.flags}
                   showAll={data.showAllFlags}
