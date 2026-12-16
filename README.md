@@ -8,7 +8,9 @@ Made for MIS325. Built with Next.js, Supabase and Vercel.
 
 ## Run it locally
 
-1. Copy `.env.example` to `.env.local` and fill in your Supabase values.
+1. Copy `.env.example` to `.env.local` and fill in your Supabase values, and optionally
+   `ANTHROPIC_API_KEY` (plus `ANTHROPIC_BASE_URL` / `ANTHROPIC_MODEL` if your key needs them) for
+   the AI summary. Without a key, the summary falls back to a basic one.
 2. In Supabase → **SQL Editor**, run `supabase/schema.sql`, then `supabase/002_pairing_rate_limit.sql`.
 3. Start the app and open http://localhost:3000:
 

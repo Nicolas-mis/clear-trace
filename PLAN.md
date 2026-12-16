@@ -76,9 +76,9 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 - [x] 17. Flags list with "Mark reviewed" (unreviewed/all filter). Confirm Verify still says intact after reviewing. *(Plus "Mark all reviewed". Checked: Verify log stays intact after reviewing.)*
 
 **Phase 5: AI summary**
-- [x] 18. `POST /api/summary`: send the last 7 days of visits (condensed: domains, times, flags) to Claude with a short prompt for a plain-language, non-judgmental summary. *(Server action + `lib/ai-summary.ts`, model `claude-haiku-5-5` at low effort, 15s timeout with 1 retry. Only domains, time, per-day totals, late-night time and flag counts are sent, never URLs or titles.)*
-- [x] 19. Fallback: with no key, or on an error or timeout → rule-based summary (top domains, total time, flag count), labeled "AI unavailable – basic summary". *(Also used on a rejected key, rate limit, refusal or empty reply; the reason is shown under the summary.)*
-- [ ] 20. (You) Create an Anthropic API key; add it to Vercel. *(Code is ready: put the key in `.env.local` locally and in Vercel's environment variables.)*
+- [x] 18. `POST /api/summary`: send the last 7 days of visits (condensed: domains, times, flags) to Claude with a short prompt for a plain-language, non-judgmental summary. *(Weekly summary panel on the dashboard. Only domains, time per site and per day, and flag counts are sent: no URLs or titles. Default model `claude-haiku-5-5`; optional `ANTHROPIC_BASE_URL` and `ANTHROPIC_MODEL`.)*
+- [x] 19. Fallback: with no key, or on an error or timeout → rule-based summary (top domains, total time, flag count), labeled "AI unavailable – basic summary". *(Labeled "AI unavailable - basic summary" with the reason. On failure the server logs only the error type and HTTP status. Tested: no key, rejected key, unreachable address.)*
+- [ ] 20. (You) Create an Anthropic API key; add it to Vercel. *(Key is in `.env.local` but was rejected at the default Anthropic address: set `ANTHROPIC_BASE_URL` / `ANTHROPIC_MODEL` if it needs them, then add all three to Vercel.)*
 
 **Phase 6: CSV export**
 - [x] 21. `GET /api/export`: CSV of the full log including seq, prev_hash and hash, with proper escaping. *(Export CSV button on the visit log. Checked: the chain recomputes from the CSV alone.)*

@@ -3,45 +3,41 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAll } from "./fetch-all";
 import { formatDuration } from "./format";
 
-// Task 18: a CONDENSED view of the last 7 days. Only domains, time spent,
-// visit counts and flag counts leave the server: no full URLs or page titles.
+// Task 18: condense the last 7 days of visits into a small summary object.
+// Only domains, durations, per-day totals and flag counts are used: no
+// full URLs or page titles leave the server.
 
-export type SummaryInput = {
-  timeZone: string;
-  periodStart: string; // ISO
-  periodEnd: string; // ISO
+const DAYS = 7;
+const TOP_DOMAINS = 10;
+
+export type WeeklyData = {
+  days: number;
   totalSeconds: number;
   visitCount: number;
-  distinctDomains: number;
-  domains: { domain: string; seconds: number; visits: number; flaggedVisits: number }[];
-  days: { date: string; seconds: number; visits: number }[]; // local dates in timeZone
-  lateNightSeconds: number; // 22:00–06:00 local time
-  flags: { rule: string; matches: number; unreviewed: number }[];
+  siteCount: number;
+  topDomains: { domain: string; seconds: number; visits: number }[];
+  perDay: { day: string; seconds: number }[]; // in the viewer's time zone
+  flags: { total: number; unreviewed: number; byRule: { rule: string; count: number }[] };
 };
 
-type RuleRef = { type: string; value: string };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const TOP_DOMAINS = 15;
-
-export function safeTimeZone(tz: unknown): string {
-  if (typeof tz !== "string" || !tz) return "UTC";
+export function safeTimeZone(input: unknown): string {
+  if (typeof input !== "string" || input.length > 64) return "UTC";
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone: tz });
-    return tz;
+    new Intl.DateTimeFormat("en-US", { timeZone: input });
+    return input;
   } catch {
     return "UTC";
   }
 }
 
-export async function buildSummaryInput(
+export async function getWeeklyData(
   supabase: SupabaseClient,
   ownerId: string,
   nowMs: number,
   timeZone: string,
-): Promise<SummaryInput> {
-  const start = new Date(nowMs - 7 * DAY_MS).toISOString();
-  const end = new Date(nowMs).toISOString();
+): Promise<WeeklyData> {
+  const since = new Date(nowMs - DAYS * 24 * 60 * 60_000).toISOString();
+  const until = new Date(nowMs).toISOString();
 
   const visits = await fetchAll<{ id: string; domain: string; started_at: string; duration_s: number }>(
     (from, to) =>
@@ -49,131 +45,109 @@ export async function buildSummaryInput(
         .from("visits")
         .select("id, domain, started_at, duration_s")
         .eq("owner_id", ownerId)
-        .gte("started_at", start)
-        .lte("started_at", end)
+        .gte("started_at", since)
+        .lte("started_at", until)
         .order("seq", { ascending: true })
         .range(from, to),
   );
 
-  const flagRows = await fetchAll<{
-    visit_id: string;
+  // Flags whose visit falls in the same window (inner join on visits).
+  const flags = await fetchAll<{
+    id: string;
     reviewed: boolean;
-    // Supabase's inferred type for a joined row is an array; at runtime it
-    // is a single object for this many-to-one join. Accept both.
-    rule: RuleRef | RuleRef[] | null;
+    rule: { type: string; value: string } | null;
   }>((from, to) =>
     supabase
       .from("flags")
-      .select("visit_id, reviewed, rule:flag_rules(type, value)")
+      .select("id, reviewed, rule:flag_rules(type, value), visit:visits!inner(started_at)")
       .eq("owner_id", ownerId)
+      .gte("visit.started_at", since)
+      .lte("visit.started_at", until)
       .order("id", { ascending: true })
-      .range(from, to),
+      .range(from, to) as unknown as PromiseLike<{
+      data: { id: string; reviewed: boolean; rule: { type: string; value: string } | null }[] | null;
+      error: { message: string } | null;
+    }>,
   );
 
-  const inPeriod = new Set(visits.map((v) => v.id));
-  const flagged = new Set<string>();
-  const byRule = new Map<string, { matches: number; unreviewed: number }>();
-  for (const f of flagRows) {
-    if (!inPeriod.has(f.visit_id)) continue;
-    flagged.add(f.visit_id);
-    const rule = Array.isArray(f.rule) ? f.rule[0] : f.rule;
-    const key = rule ? `${rule.type}: ${rule.value}` : "deleted rule";
-    const r = byRule.get(key) ?? { matches: 0, unreviewed: 0 };
-    r.matches += 1;
-    if (!f.reviewed) r.unreviewed += 1;
-    byRule.set(key, r);
-  }
-
-  const dateFmt = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
-  const hourFmt = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" });
-
-  const byDomain = new Map<string, { seconds: number; visits: number; flaggedVisits: number }>();
-  const byDay = new Map<string, { seconds: number; visits: number }>();
+  const byDomain = new Map<string, { seconds: number; visits: number }>();
+  const byDay = new Map<string, number>();
+  const dayFmt = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
   let totalSeconds = 0;
-  let lateNightSeconds = 0;
-
   for (const v of visits) {
     totalSeconds += v.duration_s;
-    const d = byDomain.get(v.domain) ?? { seconds: 0, visits: 0, flaggedVisits: 0 };
+    const d = byDomain.get(v.domain) ?? { seconds: 0, visits: 0 };
     d.seconds += v.duration_s;
     d.visits += 1;
-    if (flagged.has(v.id)) d.flaggedVisits += 1;
     byDomain.set(v.domain, d);
+    const day = dayFmt.format(new Date(v.started_at));
+    byDay.set(day, (byDay.get(day) ?? 0) + v.duration_s);
+  }
 
-    const when = new Date(v.started_at);
-    const day = dateFmt.format(when);
-    const dd = byDay.get(day) ?? { seconds: 0, visits: 0 };
-    dd.seconds += v.duration_s;
-    dd.visits += 1;
-    byDay.set(day, dd);
-
-    const hour = Number(hourFmt.format(when));
-    if (hour >= 22 || hour < 6) lateNightSeconds += v.duration_s;
+  const byRule = new Map<string, number>();
+  for (const f of flags) {
+    const key = f.rule ? `${f.rule.type}: ${f.rule.value}` : "deleted rule";
+    byRule.set(key, (byRule.get(key) ?? 0) + 1);
   }
 
   return {
-    timeZone,
-    periodStart: start,
-    periodEnd: end,
+    days: DAYS,
     totalSeconds,
     visitCount: visits.length,
-    distinctDomains: byDomain.size,
-    domains: [...byDomain.entries()]
+    siteCount: byDomain.size,
+    topDomains: [...byDomain.entries()]
       .map(([domain, d]) => ({ domain, ...d }))
       .sort((a, b) => b.seconds - a.seconds)
       .slice(0, TOP_DOMAINS),
-    days: [...byDay.entries()]
-      .map(([date, d]) => ({ date, ...d }))
-      .sort((a, b) => a.date.localeCompare(b.date)),
-    lateNightSeconds,
-    flags: [...byRule.entries()]
-      .map(([rule, r]) => ({ rule, ...r }))
-      .sort((a, b) => b.matches - a.matches),
+    perDay: [...byDay.entries()].map(([day, seconds]) => ({ day, seconds })),
+    flags: {
+      total: flags.length,
+      unreviewed: flags.filter((f) => !f.reviewed).length,
+      byRule: [...byRule.entries()]
+        .map(([rule, count]) => ({ rule, count }))
+        .sort((a, b) => b.count - a.count),
+    },
   };
 }
 
-// Task 19: fallback when the AI is unavailable. Plain facts only.
-export function basicSummary(input: SummaryInput): string {
-  if (input.visitCount === 0) {
-    return "No browsing was recorded in the last 7 days.";
-  }
-  const top = input.domains
-    .slice(0, 3)
-    .map((d) => `${d.domain} (${formatDuration(d.seconds)})`)
-    .join(", ");
-  const flagMatches = input.flags.reduce((s, f) => s + f.matches, 0);
-  const unreviewed = input.flags.reduce((s, f) => s + f.unreviewed, 0);
-
+// The condensed text sent to Claude.
+export function toPromptText(d: WeeklyData): string {
   const lines = [
-    `In the last 7 days, ${input.visitCount} visits to ${input.distinctDomains} different sites were recorded, about ${formatDuration(input.totalSeconds)} in total.`,
-    `Most time was spent on ${top}.`,
-    flagMatches === 0
-      ? "No visits matched your flag rules."
-      : `${flagMatches} ${flagMatches === 1 ? "visit matched" : "visits matched"} your flag rules${unreviewed ? ` (${unreviewed} not reviewed yet)` : ""}.`,
+    `Period: last ${d.days} days`,
+    `Total time: ${formatDuration(d.totalSeconds)} across ${d.visitCount} visits to ${d.siteCount} different sites`,
+    "",
+    "Time per site (top sites):",
+    ...d.topDomains.map(
+      (t) => `- ${t.domain}: ${formatDuration(t.seconds)} (${t.visits} ${t.visits === 1 ? "visit" : "visits"})`,
+    ),
+    "",
+    "Time per day:",
+    ...d.perDay.map((p) => `- ${p.day}: ${formatDuration(p.seconds)}`),
+    "",
+    `Flagged visits (matched the owner's flag rules): ${d.flags.total}, of which ${d.flags.unreviewed} not yet reviewed`,
+    ...d.flags.byRule.map((r) => `- ${r.rule}: ${r.count}`),
   ];
   return lines.join("\n");
 }
 
-// Compact text block that is sent to the model.
-export function summaryInputAsText(input: SummaryInput): string {
-  const lines = [
-    `Time zone: ${input.timeZone}`,
-    `Period: last 7 days (${input.periodStart.slice(0, 10)} to ${input.periodEnd.slice(0, 10)})`,
-    `Total time: ${formatDuration(input.totalSeconds)} across ${input.visitCount} visits to ${input.distinctDomains} sites`,
-    `Time between 10 pm and 6 am: ${formatDuration(input.lateNightSeconds)}`,
-    "",
-    "Top sites by time (domain | time | visits | flagged visits):",
-    ...input.domains.map(
-      (d) => `- ${d.domain} | ${formatDuration(d.seconds)} | ${d.visits} | ${d.flaggedVisits}`,
-    ),
-    "",
-    "Time per day (local date | time | visits):",
-    ...input.days.map((d) => `- ${d.date} | ${formatDuration(d.seconds)} | ${d.visits}`),
-    "",
-    input.flags.length
-      ? "Flag rules matched (rule | matching visits | not yet reviewed):"
-      : "Flag rules matched: none",
-    ...input.flags.map((f) => `- ${f.rule} | ${f.matches} | ${f.unreviewed}`),
+// Task 19: rule-based fallback (top domains, total time, flag count).
+export function basicSummary(d: WeeklyData): string {
+  const top = d.topDomains
+    .slice(0, 3)
+    .map((t) => `${t.domain} (${formatDuration(t.seconds)})`);
+  const topText =
+    top.length > 1 ? `${top.slice(0, -1).join(", ")} and ${top.at(-1)}` : (top[0] ?? "");
+  const parts = [
+    `In the last ${d.days} days, the browser was used for ${formatDuration(d.totalSeconds)} across ${d.visitCount} ${d.visitCount === 1 ? "visit" : "visits"} to ${d.siteCount} ${d.siteCount === 1 ? "site" : "sites"}.`,
+    topText ? `Most time went to ${topText}.` : "",
+    d.flags.total > 0
+      ? `${d.flags.total} ${d.flags.total === 1 ? "visit" : "visits"} matched your flag rules (${d.flags.unreviewed} not yet reviewed).`
+      : "No visits matched your flag rules.",
   ];
-  return lines.join("\n");
+  return parts.filter(Boolean).join(" ");
 }
