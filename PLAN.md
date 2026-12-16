@@ -84,7 +84,7 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 
 **Phase 7: Demo account and submission**
 - [ ] 22. ~~`scripts/seed.ts`: create or reset the demo account with about 2 weeks of visits, 3–4 flag rules and a mix of reviewed and unreviewed flags.~~ *(Skipped for now by decision. Instead, a new account sees an empty state with a "Simulate browsing" button that adds about a week of demo data.)*
-- [ ] 23. README: what the app is, the live URL, the demo login, how the hash chain works, how to try the tamper demo, how to run it locally.
+- [x] 23. README: what the app is, the live URL, the demo login, how the hash chain works, how to try the tamper demo, how to run it locally. *(Also covers the rule-based activity summary, installing and pairing the Chrome extension, the tech stack and the project structure.)*
 - [ ] 24. Final run-through on the live Vercel site (desktop and phone): sign up, log in, simulate, verify, tamper and repair, flags, summary, CSV, footer on every page.
 
 **Phase 8 (only if time allows): Chrome extension (Manifest V3)**
