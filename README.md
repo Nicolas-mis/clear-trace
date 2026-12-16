@@ -4,13 +4,15 @@ A browser-activity monitor for a shared computer: which websites were visited, a
 **tamper-evident log** (each entry stores a SHA-256 hash of the previous entry plus its own data).
 Made for MIS325. Built with Next.js, Supabase and Vercel.
 
+The dashboard's **Activity summary** describes the last 7 days in 3 to 5 plain sentences (busiest
+day, top three sites, flagged visits, flags left to review). It is **rule-based**: the app writes it
+from your own log with fixed rules, and no AI service or API key is involved.
+
 > The full README (live URL, demo login, how the hash chain works) is PLAN.md task 23.
 
 ## Run it locally
 
-1. Copy `.env.example` to `.env.local` and fill in your Supabase values, and optionally
-   `ANTHROPIC_API_KEY` (plus `ANTHROPIC_BASE_URL` / `ANTHROPIC_MODEL` if your key needs them) for
-   the AI summary. Without a key, the summary falls back to a basic one.
+1. Copy `.env.example` to `.env.local` and fill in your Supabase values.
 2. In Supabase → **SQL Editor**, run `supabase/schema.sql`, then `supabase/002_pairing_rate_limit.sql`.
 3. Start the app and open http://localhost:3000:
 

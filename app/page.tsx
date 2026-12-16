@@ -15,8 +15,8 @@ export default function Home() {
           stores a SHA-256 hash of the previous entry plus its own data.
         </li>
         <li>
-          <span className="font-medium">Plain-language summary:</span> an AI
-          summary of recent browsing.
+          <span className="font-medium">Plain-language summary:</span> a few
+          sentences about the last week of browsing.
         </li>
         <li>
           <span className="font-medium">Flag rules:</span> get alerted to

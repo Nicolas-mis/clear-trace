@@ -2,7 +2,7 @@
 
 Clear Trace copies Qustodio's browser-monitoring feature (which websites were visited and for how long) and improves on it with:
 1. **A tamper-evident log:** each entry is linked to the previous one by a SHA-256 hash, so any edit can be detected.
-2. **An AI summary:** a plain-language summary of the browsing data.
+2. **A plain-language activity summary** of the browsing data, built by fixed rules (originally planned as an AI summary; changed by decision, see below).
 
 **Users:** computer owners (a parent or a small business owner) who want to see how other people use a shared browser.
 
@@ -11,14 +11,13 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 ## Decisions (from Q&A)
 - **One log per owner:** a single hash chain per owner, with no per-person or per-device profiles.
 - **Tamper demo:** a clearly labeled, demo-only "Simulate tampering" button, plus "Repair demo".
-- **Accounts:** GitHub is ready. Supabase, Vercel and the Anthropic API key still need to be set up.
-- **AI fallback:** a rule-based summary, labeled "AI unavailable – basic summary", when the API can't be used.
+- **Accounts:** GitHub is ready. Supabase and Vercel still need to be set up. No AI API key is used.
+- **Summary is rule-based only (decision, replaces the AI summary):** no Anthropic API call. The dashboard's "Activity summary" turns the last 7 days into 3 to 5 plain sentences by fixed rules.
 - **Test access:** a seeded demo account (credentials in the README) **plus** open sign-up.
 
 ## Stack
 - Next.js (App Router, TypeScript) + Tailwind CSS
 - Supabase: Postgres + Auth (email and password, email confirmation **off**), via `@supabase/ssr`
-- Anthropic SDK, model `claude-haiku-5-5`, called only from the server
 - GitHub (public repo) → Vercel hosting
 - Every page has a footer that says **"Made for MIS325"**
 - Designed as a desktop web app for laptop and desktop screens (decision: no mobile layout needed)
@@ -31,7 +30,7 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 - **Append-only:** logged-in users are granted only SELECT and INSERT on `visits` (no UPDATE or DELETE privilege, no update/delete policies). Only the demo tamper route changes a row, on the server with the Supabase secret key.
 - **Verify:** walks the chain in order, recomputing each hash and checking each link. It returns "Log intact (N entries)" or the first broken `seq` with the reason (data changed or link broken).
 - **Flags never touch the log:** `flags` references a visit and has its own `reviewed` field; no hashed column ever changes.
-- **Secrets stay on the server:** the Anthropic key and the Supabase secret key (`SUPABASE_SECRET_KEY`) are used only in route handlers and server actions.
+- **Secrets stay on the server:** the Supabase secret key (`SUPABASE_SECRET_KEY`) is used only in route handlers and server actions.
 
 ## Database tables
 - `visits`: id, owner_id, seq, url, domain, title, started_at, duration_s, prev_hash, hash, created_at
@@ -75,10 +74,10 @@ Clear Trace copies Qustodio's browser-monitoring feature (which websites were vi
 - [x] 16. Matching on every append; a new rule also scans existing visits; matches go into `flags`.
 - [x] 17. Flags list with "Mark reviewed" (unreviewed/all filter). Confirm Verify still says intact after reviewing. *(Plus "Mark all reviewed". Checked: Verify log stays intact after reviewing.)*
 
-**Phase 5: AI summary**
-- [x] 18. `POST /api/summary`: send the last 7 days of visits (condensed: domains, times, flags) to Claude with a short prompt for a plain-language, non-judgmental summary. *(Weekly summary panel on the dashboard. Only domains, time per site and per day, and flag counts are sent: no URLs or titles. Default model `claude-haiku-5-5`; optional `ANTHROPIC_BASE_URL` and `ANTHROPIC_MODEL`.)*
-- [x] 19. Fallback: with no key, or on an error or timeout → rule-based summary (top domains, total time, flag count), labeled "AI unavailable – basic summary". *(Labeled "AI unavailable - basic summary" with the reason. On failure the server logs only the error type and HTTP status. Tested: no key, rejected key, unreachable address.)*
-- [ ] 20. (You) Create an Anthropic API key; add it to Vercel. *(Key is in `.env.local` but was rejected at the default Anthropic address: set `ANTHROPIC_BASE_URL` / `ANTHROPIC_MODEL` if it needs them, then add all three to Vercel.)*
+**Phase 5: Activity summary (rule-based)**
+- [x] 18. `POST /api/summary`: summarize the last 7 days of visits on the server. *(Changed by decision: rule-based only, no AI API. "Activity summary" panel on the dashboard.)*
+- [x] 19. Write it as 3 to 5 plain-language sentences: total time and number of sites, the busiest day, the top three sites with time on each, whether flagged sites were visited, and how many flags still need review. *(`lib/summary-data.ts`; days are counted in the viewer's time zone.)*
+- [x] ~~20. (You) Create an Anthropic API key; add it to Vercel.~~ *(No longer needed: no AI API is used.)*
 
 **Phase 6: CSV export**
 - [x] 21. `GET /api/export`: CSV of the full log including seq, prev_hash and hash, with proper escaping. *(Export CSV button on the visit log. Checked: the chain recomputes from the CSV alone.)*

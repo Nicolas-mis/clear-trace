@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Clear Trace",
   description:
-    "Tamper-evident browser activity log with plain-language AI summaries.",
+    "Tamper-evident browser activity log with plain-language activity summaries.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
